@@ -1,6 +1,9 @@
 package com.jeltechnologies.keycunda.web;
 
 import java.io.IOException;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -35,6 +38,8 @@ import org.springframework.web.bind.annotation.ResponseBody;
  */
 @Controller
 public class AdminCatalogController {
+
+    private static final Logger log = LoggerFactory.getLogger(AdminCatalogController.class);
 
     /** Basic mode publishes everything ("all"); Advanced mode only the {@code selectedIds}. */
     public record PublishRequest(String mode, List<String> selectedIds) {
@@ -72,7 +77,8 @@ public class AdminCatalogController {
             body.put("willUnpublish", plan.foreign());
             return ResponseEntity.ok(body);
         } catch (IOException e) {
-            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", e.getMessage()));
+            log.warn("Catalog plan failed: {}", e.getMessage());
+            return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", String.valueOf(e.getMessage())));
         }
     }
 

@@ -29,7 +29,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * The standard Camunda connector templates, taken from the latest release of
+ * The standard Camunda connector templates, taken from the newest release (of the target line) of
  * {@code camunda/connectors} on GitHub (its single {@code connectors-bundle-templates-*.zip} asset).
  *
  * <p>The downloaded ZIP is only kept in memory, for {@link #CACHE_TTL}: GitHub's unauthenticated API
@@ -63,7 +63,7 @@ public class ConnectorTemplateSource {
 
     @Autowired
     public ConnectorTemplateSource(
-            @Value("${keycunda.catalog.release-url:https://api.github.com/repos/camunda/connectors/releases/latest}") String releaseUrl,
+            @Value("${keycunda.catalog.release-url:https://api.github.com/repos/camunda/connectors/releases?per_page=15}") String releaseUrl,
             @Value("${keycunda.camunda-line:8.10}") String targetRelease) {
         this(releaseUrl, targetRelease, Clock.systemUTC());
     }
@@ -99,14 +99,40 @@ public class ConnectorTemplateSource {
         } catch (Exception e) {
             throw new IOException("Could not fetch the latest connectors release from GitHub: " + e.getMessage(), e);
         }
-        JsonNode release = objectMapper.readTree(releaseJson);
-        String tag = release.path("tag_name").asText("unknown");
+        // A fresh release is published before its assets are uploaded (8.10.10 sat empty for a while), so
+        // "releases/latest" can have no ZIP at all: take the newest release of the target line that has one.
+        JsonNode parsed = objectMapper.readTree(releaseJson);
+        List<JsonNode> releases = new ArrayList<>();
+        if (parsed.isArray()) {
+            parsed.forEach(releases::add);
+        } else {
+            releases.add(parsed);
+        }
+        String tag = "unknown";
         String downloadUrl = null;
-        for (JsonNode asset : release.path("assets")) {
-            String name = asset.path("name").asText("").toLowerCase();
-            String url = asset.path("browser_download_url").asText("");
-            if (name.endsWith(".zip") && !url.isBlank() && (downloadUrl == null || name.contains("template"))) {
-                downloadUrl = url;
+        for (JsonNode release : releases) {
+            if (release.path("prerelease").asBoolean(false) || release.path("draft").asBoolean(false)) {
+                continue;
+            }
+            String candidateTag = release.path("tag_name").asText("unknown");
+            if (parsed.isArray() && !candidateTag.startsWith(targetRelease + ".")) {
+                continue;
+            }
+            String candidateUrl = null;
+            for (JsonNode asset : release.path("assets")) {
+                String name = asset.path("name").asText("").toLowerCase();
+                String url = asset.path("browser_download_url").asText("");
+                if (name.endsWith(".zip") && !url.isBlank() && (candidateUrl == null || name.contains("template"))) {
+                    candidateUrl = url;
+                }
+            }
+            if (candidateUrl != null) {
+                tag = candidateTag;
+                downloadUrl = candidateUrl;
+                break;
+            }
+            if (tag.equals("unknown")) {
+                tag = candidateTag;
             }
         }
         if (downloadUrl == null) {
