@@ -1,12 +1,7 @@
-FROM maven:3.9-eclipse-temurin-21 AS build
-WORKDIR /build
-COPY pom.xml .
-RUN mvn -B -q dependency:go-offline
-COPY src ./src
-RUN mvn -B -q package -DskipTests
-
+# Runtime image only: the jar is built on the host by ../build-keycunda.sh (mvn package), which then
+# builds and pushes this to the local MicroK8s registry. There is no GitHub/GHCR build any more.
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
-COPY --from=build /build/target/keycunda-*.jar app.jar
+COPY target/keycunda-*.jar app.jar
 EXPOSE 8080
 ENTRYPOINT ["java", "-jar", "/app/app.jar"]

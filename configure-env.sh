@@ -60,7 +60,6 @@ fi
 # can never clobber them.
 ES_VERSION=8.19.9
 PG_VERSION=16
-KEYCUNDA_IMAGE=ghcr.io/jeltechnologies/keycunda:latest
 LEGACY_CAMUNDA_MINOR=8.9
 
 VERSION_MATRIX_URL="https://helm.camunda.io/camunda-platform/version-matrix/"
@@ -312,7 +311,6 @@ export ZEEBE_DOMAIN="${ZEEBE_DOMAIN}"
 export HELM_CHART_VERSION="${HELM_CHART_VERSION}"
 export CAMUNDA_APP_VERSION="${CAMUNDA_APP_VERSION}"
 export VERSION_CHANNEL="${VERSION_CHANNEL}"
-export KEYCUNDA_IMAGE="${KEYCUNDA_IMAGE}"
 export DEMO_NAME="${DEMO_NAME}"
 export DEMO_EMAIL="${DEMO_EMAIL}"
 export ES_VERSION="${ES_VERSION}"

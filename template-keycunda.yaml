@@ -77,7 +77,7 @@ spec:
       containers:
         - name: keycunda
           image: ${KEYCUNDA_IMAGE}
-          imagePullPolicy: Always
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
           env:

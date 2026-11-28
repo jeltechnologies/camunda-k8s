@@ -100,7 +100,6 @@ echo "Camunda line            : ${CAMUNDA_LINE_DESCRIPTION}"
 echo "Helm values template    : ${CAMUNDA_VALUES_TEMPLATE}"
 echo "Elasticsearch version   : ${ES_VERSION}"
 echo "PostgreSQL version      : ${PG_VERSION}"
-echo "Keycunda image          : ${KEYCUNDA_IMAGE}"
 
 echo "=================================================================="
 echo Configuring Zeebe gRPC TCP passthrough for nginx ingress
@@ -314,6 +313,19 @@ for entry in "keycunda:keycunda:PG_PASSWORD_KEYCUNDA" "webmodeler:web-modeler:PG
 done
 
 echo "=================================================================="
+echo "Building Keycunda from this working tree into the local registry"
+echo "=================================================================="
+# The registry addon lives here, not in 1-install-microk8s.sh, so boxes installed before it existed
+# get it on their next run of this script. Enabling an already-enabled addon is a harmless no-op.
+sudo microk8s enable registry
+microk8s kubectl rollout status deployment/registry -n container-registry --timeout=5m
+# No GHCR: ./build-keycunda.sh runs mvn + docker build and pushes to localhost:32000 (microk8s
+# registry addon), printing the image name on stdout. Everything else it prints goes to stderr.
+KEYCUNDA_IMAGE="$(./build-keycunda.sh)"
+export KEYCUNDA_IMAGE
+echo "Keycunda image          : ${KEYCUNDA_IMAGE}"
+
+echo "=================================================================="
 echo "Installing Keycunda (${KEYCUNDA_IMAGE}): RBAC, Deployment, Service and ingress"
 echo "=================================================================="
 # One manifest: the ServiceAccount/Role/RoleBinding for Secrets Management's "Apply to cluster",
@@ -321,13 +333,9 @@ echo "=================================================================="
 envsubst '${KEYCUNDA_IMAGE} ${CAMUNDA_DOMAIN} ${CAMUNDA_LINE} ${AUTHORIZATIONS_ENABLED} ${DEMO_NAME} ${DEMO_EMAIL}' \
   < template-keycunda.yaml | microk8s kubectl apply -f -
 
-# The image tag is normally ":latest", so re-applying an unchanged manifest does not roll the
-# Deployment and the old pod would keep running. Force a rollout on every run; the template's
-# imagePullPolicy: Always makes the new pod pull the newest image. Sessions and tokens live in
-# Postgres, so nobody is logged out.
-echo "Restarting Keycunda to pick up the newest image..."
-microk8s kubectl rollout restart deployment/keycunda -n camunda
-
+# The image tag changes whenever the Keycunda sources do (see build-keycunda.sh), so applying the
+# manifest rolls the Deployment by itself; an unchanged tree keeps the running pod. Sessions and
+# tokens live in Postgres, so nobody is logged out either way.
 echo "Waiting for Keycunda to be ready..."
 microk8s kubectl rollout status deployment/keycunda -n camunda --timeout=5m
 echo "Keycunda installed. Service: keycunda.camunda:80/auth"

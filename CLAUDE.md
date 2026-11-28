@@ -11,7 +11,7 @@ purpose-built identity provider on real path-based URLs.
 
 Almost everything here is shell scripts and YAML templates — no build, no test suite, no CI for
 those. **One deliberate exception:** `keycunda/` is real application source
-code (Spring Boot, Maven build, GitHub Actions CI publishing to GHCR). It replaces Keycloak as the
+code (Spring Boot, Maven build; built locally into the MicroK8s registry, no CI and no GHCR). It replaces Keycloak as the
 platform's OIDC provider. See its own `README.md` for how to build/run/test it.
 
 Target audience is demos, learning and experimenting — explicitly not production (see README).
@@ -33,7 +33,7 @@ not present it as a production-hardened component.
 | `template-*.yaml` | `envsubst` input templates — **the only YAML you should edit**. |
 | `template-values-camunda-8.10.yaml` | 8.10-line (Helm chart 15.x) counterpart to `template-values-camunda-8.9.yaml` — see "Two Helm value templates, one per Camunda major line" below. |
 | `keycunda/` | Spring Boot OIDC identity provider — source, Maven build, own README. |
-| `.github/workflows/build-keycunda.yml` | Builds/pushes its image to GHCR on push to `main` or a `keycunda-v*`/`v*` tag. |
+| `build-keycunda.sh` | Builds Keycunda from the working tree (host `mvn package`, then `docker build` of `keycunda/Dockerfile`, a runtime-only image around the jar) and pushes it to the MicroK8s registry at `localhost:32000` (addon enabled by `2-install-camunda-microk8s.sh`, not script 1, so older boxes get it on their next run; `DEV_REGISTRY` overrides). Prints the image name on stdout, everything else on stderr. Options: `--test` (`mvn verify` first), `--deploy` (`kubectl set image` + rollout wait + log tail: the quick dev loop). Tag is `dev-<git sha>`, with a timestamp suffix when `keycunda/` has uncommitted changes. Keeps the last 3 images in local Docker. Called by the installer. |
 | `seed-identity-mapping-rules.sh` | Idempotently grants every demo user (via Identity's "AllUsers" mapping rule) baseline Web Modeler/Console/Optimize/Orchestration access — see "Identity's own authorization store needs its own bootstrap, twice over" in Architecture facts below. |
 | `grant-webmodeler-public-api-access.sh <client-id>` | Idempotently grants one admin-managed M2M client (created via keycunda's `/admin/clients`, not a fixed Camunda-component client) full CRUD access to Web Modeler's public API, via the same claim-matching mapping-rule mechanism as `seed-identity-mapping-rules.sh` — see the same "Identity's own authorization store..." note. |
 | `publish-connector-templates.sh` | Install step (8.10 only): publishes the standard connector templates to Hub's Catalog as the first user. See Install flow step 11. |
@@ -283,7 +283,7 @@ Known differences today, in `template-values-camunda-8.10.yaml` (plus one in key
 7. Create the `camunda-credentials` secret imperatively — all keys get the same `$PASSWORD`.
    Every template refers to it via `existingSecret`/`existingSecretKey`; no password is ever
    templated directly into the Helm values.
-8. Apply Elasticsearch → PostgreSQL → keycunda, waiting on `rollout status`
+8. Apply Elasticsearch → PostgreSQL → enable the registry addon and build Keycunda (`./build-keycunda.sh`) and apply it, waiting on `rollout status`
    for each
 9. `helm uninstall camunda || true`, delete the connectors PV/PVC, regenerate values, recreate
    host dirs + PVs, `helm install camunda camunda/camunda-platform --wait --timeout 20m`
@@ -318,10 +318,10 @@ PostgreSQL and Keycunda Deployment and their PVCs/state are `apply`-ed in place,
 - Loud banner-style progress output (`echo ====...`) between phases — match the existing style.
 - Waits are explicit `kubectl rollout status`/`kubectl wait` with a timeout, never bare `sleep`.
 - Version pins live as constants at the top of `configure-env.sh`
-  (`ES_VERSION`, `PG_VERSION`, `KEYCUNDA_IMAGE`, `LEGACY_CAMUNDA_MINOR`) and as `DEFAULT_*` prompts for the Camunda Helm chart
-  and app version. `KEYCUNDA_IMAGE` is deliberately **not** prompted, unlike the Camunda-side versions
-  — Keycunda is expected to need no end-user tuning once it's running, so bumping it
-  is a code change (this constant), not something to surface in the wizard. README.md is
+  (`ES_VERSION`, `PG_VERSION`, `LEGACY_CAMUNDA_MINOR`) and as `DEFAULT_*` prompts for the Camunda Helm chart
+  and app version. `KEYCUNDA_IMAGE` is **not** configured anywhere any more (not in the wizard, `install-env.sh` or
+  `.env.example`): `2-install-camunda-microk8s.sh` sets it from `./build-keycunda.sh`, i.e. a build of the local working
+  tree in the local registry. An old `install-env.sh` may still export a GHCR value; the installer overwrites it. README.md is
   user-facing and deliberately stays high-level (no versions table, no internals) — this file is
   where version pins and other implementation detail belong, not README.md.
 
@@ -808,7 +808,7 @@ microk8s kubectl get pods -n camunda -w
 ./tail-connector-logs.sh
 ```
 
-For `keycunda/`, there **is** a real build to verify:
+For `keycunda/`, there **is** a real build to verify (and `./build-keycunda.sh --deploy` puts a local build into the running cluster without a reinstall, `--test` runs the suite first):
 
 ```bash
 cd keycunda && mvn -q verify         # compiles + runs the test suite
