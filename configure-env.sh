@@ -58,7 +58,7 @@ fi
 # Hardcoded constants, not remembered from a previous install-env.sh - set after the reuse
 # block above so an old install-env.sh (which may predate one of these, or hold a stale value)
 # can never clobber them.
-ES_VERSION=8.19.9
+ES_VERSION=9.5.7
 PG_VERSION=16
 LEGACY_CAMUNDA_MINOR=8.9
 
