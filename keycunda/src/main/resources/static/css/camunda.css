@@ -4,6 +4,31 @@
     --gray-10: #F4F4F4;
     --gray-20: #E0E0E0;
     --gray-100: #161616;
+    --surface: #ffffff;
+    --muted: #565656;
+    --btn-hover: #0043ce;
+    --btn-secondary-hover: #c6c6c6;
+    --message-fg: #1a7f37;
+    --message-bg: #defbe6;
+    --error-bg: #fff2eb;
+    color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --blue-60: #4589ff;
+        --orange-60: #ff832b;
+        --gray-10: #262626;
+        --gray-20: #393939;
+        --gray-100: #f4f4f4;
+        --surface: #161616;
+        --muted: #a8a8a8;
+        --btn-hover: #0f62fe;
+        --btn-secondary-hover: #4c4c4c;
+        --message-fg: #42be65;
+        --message-bg: #0e2a17;
+        --error-bg: #3a1d0a;
+    }
 }
 
 * {
@@ -15,7 +40,7 @@ body {
     font-family: "IBM Plex Sans", system-ui, -apple-system, BlinkMacSystemFont, ".SFNSText-Regular", sans-serif;
     font-size: 14px;
     color: var(--gray-100);
-    background: #ffffff;
+    background: var(--surface);
 }
 
 /* Top bar: logo + application name + menu, aligned top left, matching Operate/Optimize. */
@@ -99,7 +124,7 @@ body {
     display: flex;
     flex-direction: column;
     min-width: 200px;
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--gray-20);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
@@ -174,7 +199,7 @@ body {
 }
 
 .btn:hover {
-    background: #0043ce;
+    background: var(--btn-hover);
 }
 
 /* Grey, not the primary blue - used where a button needs to be present but not compete for
@@ -195,7 +220,7 @@ body {
 }
 
 .btn-secondary:hover {
-    background: #c6c6c6;
+    background: var(--btn-secondary-hover);
 }
 
 .content {
@@ -218,7 +243,7 @@ h2 {
 }
 
 .panel {
-    background: #ffffff;
+    background: var(--surface);
     border: 1px solid var(--gray-20);
     padding: 1.5rem;
     margin-bottom: 1.5rem;
@@ -263,7 +288,7 @@ input[type="password"] {
     border-radius: 0;
     font-size: 14px;
     font-family: inherit;
-    background: #ffffff;
+    background: var(--surface);
     color: var(--gray-100);
 }
 
@@ -274,7 +299,7 @@ input:focus {
 
 input[readonly] {
     background: var(--gray-10);
-    color: #565656;
+    color: var(--muted);
 }
 
 input[readonly]:focus {
@@ -294,11 +319,11 @@ button, input[type="submit"] {
 }
 
 button:hover {
-    background: #0043ce;
+    background: var(--btn-hover);
 }
 
 button.danger {
-    background: #ffffff;
+    background: var(--surface);
     color: var(--orange-60);
     border: 1px solid var(--orange-60);
 }
@@ -319,9 +344,9 @@ button.danger:hover {
 }
 
 .message {
-    color: #1a7f37;
-    background: #defbe6;
-    border-left: 3px solid #1a7f37;
+    color: var(--message-fg);
+    background: var(--message-bg);
+    border-left: 3px solid var(--message-fg);
     padding: 0.6rem 0.9rem;
     margin-bottom: 1.25rem;
     font-size: 14px;
@@ -329,7 +354,7 @@ button.danger:hover {
 
 .error {
     color: var(--orange-60);
-    background: #fff2eb;
+    background: var(--error-bg);
     border-left: 3px solid var(--orange-60);
     padding: 0.6rem 0.9rem;
     margin-bottom: 1.25rem;
